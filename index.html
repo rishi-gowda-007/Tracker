@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Daily Activity Tracker</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#06b6d4; --muted:#9aa8b2; --glass: rgba(255,255,255,0.03);
+      --success: #10b981; --danger:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial; margin:0; min-height:100vh; background:linear-gradient(180deg,#071022 0%, #071629 60%); color:#e6f0f2}
+    .center{display:flex;align-items:center;justify-content:center}
+    /* Login */
+    .login-screen{height:100vh}
+    .login-card{background:var(--card); padding:28px; width:360px; border-radius:12px; box-shadow:0 10px 30px rgba(2,6,23,0.7);}
+    .login-card h1{margin:0 0 10px;font-size:20px}
+    .field{margin:10px 0}
+    input[type=text], input[type=password], input[type=number]{width:100%; padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06); background:var(--glass); color:inherit}
+    button{background:linear-gradient(90deg,var(--accent),#7dd3fc); border:none; padding:10px 14px;border-radius:10px;color:#002; font-weight:700; cursor:pointer}
+    small{color:var(--muted)}
+    /* App layout */
+    .app{padding:18px;display:grid; grid-template-columns: 1fr 320px; gap:18px}
+    header{display:flex;align-items:center;justify-content:space-between; margin-bottom:12px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:14px; border-radius:12px}
+    .topbar{display:flex;gap:10px;align-items:center}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:6px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+    .add-btn{padding:8px 12px;border-radius:10px;border:none;background:linear-gradient(90deg,#4ade80,#60a5fa);color:#012}
+    /* Activities list */
+    .activities{display:flex;flex-direction:column; gap:8px}
+    .activity{display:flex;align-items:center; justify-content:space-between;padding:10px;border-radius:10px;background:rgba(0,0,0,0.25)}
+    .act-left{display:flex;gap:10px;align-items:center}
+    .dot{width:10px;height:10px;border-radius:50%}
+    .act-name{font-weight:700}
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:13px}
+    .actions{display:flex;gap:8px;align-items:center}
+    .check{background:var(--success);color:#012;border:none;padding:8px;border-radius:8px;cursor:pointer}
+    .uncheck{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px;border-radius:8px;cursor:pointer}
+    /* Stats */
+    .stats{display:flex;flex-direction:column;gap:10px}
+    .progress{height:12px;border-radius:10px;background:rgba(255,255,255,0.05);overflow:hidden}
+    .progress > i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent),#34d399);}
+    .week-grid{display:flex;gap:6px;align-items:flex-end;height:120px}
+    .bar{flex:1;border-radius:6px;background:rgba(255,255,255,0.04);display:flex;align-items:flex-end}
+    .bar > b{width:100%;border-radius:6px}
+    /* All Activities area */
+    .collapse{max-height:0;overflow:hidden;transition:max-height .25s ease}
+    .collapse.open{max-height:600px;padding-top:8px}
+    /* Streak */
+    .streak{display:flex;gap:12px;align-items:center}
+    .ring{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#08202a,#06313b);box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    .celebrate{position:fixed;right:18px;bottom:18px;background:linear-gradient(90deg,#f97316,#f973b);padding:12px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,0.6);display:none}
+    .confetti{position:fixed;left:0;top:0;pointer-events:none;width:100%;height:100%;}
+    .hidden{display:none}
+    /* Responsive */
+    @media(max-width:880px){.app{grid-template-columns:1fr}.login-card{width:92%}}
+  </style>
+</head>
+<body>
+  <div id="loginRoot" class="center login-screen">
+    <div class="login-card">
+      <h1>Daily Activity Tracker</h1>
+      <p class="muted">Login (username: <b>Hanuman</b>, password: <b>TrueGod</b>)</p>
+      <div class="field">
+        <label>Username</label>
+        <input id="username" type="text" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="password" type="password" autocomplete="current-password" />
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:8px">
+        <button id="loginBtn">Login</button>
+        <button id="demoBtn" class="btn-ghost">Use Demo</button>
+      </div>
+      <p class="muted" style="margin-top:12px">Data is stored locally in your browser (localStorage).</p>
+    </div>
+  </div>
+
+  <div id="appRoot" class="hidden">
+    <header>
+      <div class="topbar">
+        <h2>Daily Activity Tracker</h2>
+        <div class="muted">Welcome, <b id="userDisplay">Hanuman</b></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="logoutBtn" class="btn-ghost">Logout</button>
+      </div>
+    </header>
+
+    <main class="app">
+      <section>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div>
+              <strong>Today — <span id="todayDate"></span></strong>
+              <div class="muted small">Activities created this week are shown. Click "All activities" to see everything.</div>
+            </div>
+            <div>
+              <button id="addActivityBtn" class="add-btn">+ Add Activity</button>
+            </div>
+          </div>
+
+          <div id="activitiesList" class="activities"></div>
+
+          <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <button id="toggleAllBtn" class="btn-ghost">Show All Activities</button>
+            </div>
+            <div class="muted">Completed today: <b id="completedToday">0</b></div>
+          </div>
+
+          <div id="allActivities" class="collapse card" style="margin-top:10px"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3>Streak & Motivation</h3>
+          <div class="streak" style="justify-content:space-between">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div class="ring">
+                <div style="text-align:center">
+                  <div style="font-size:18px" id="streakCount">0</div>
+                  <div class="muted small">day streak</div>
+                </div>
+              </div>
+              <div>
+                <div class="muted small">Best streak</div>
+                <div id="bestStreak" style="font-weight:800">0</div>
+              </div>
+            </div>
+            <div style="text-align:right">
+              <div class="muted small">Consistency</div>
+              <div id="consistency" style="font-weight:800">0%</div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <aside>
+        <div class="card stats">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>Weekly Statistics</strong>
+            <small class="muted">last 7 days</small>
+          </div>
+          <div style="margin-top:10px">
+            <div class="progress"><i id="weekProgress" style="width:0%"></i></div>
+            <div style="display:flex;justify-content:space-between;margin-top:6px" class="muted small">
+              <div>Goal</div><div id="goalNum">0</div>
+            </div>
+          </div>
+          <div class="week-grid" id="weekGrid" style="margin-top:12px"></div>
+          <div style="margin-top:8px;display:flex;gap:8px;justify-content:space-between;align-items:center">
+            <div class="muted small">Total completed: <b id="totalWeek">0</b></div>
+            <div><button id="resetWeek" class="btn-ghost">Reset Week</button></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <strong>Interactive</strong>
+          <div style="margin-top:8px" class="muted small">Celebrate streaks, get badges and friendly nudges.</div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button id="nudgeBtn" class="btn-ghost">Nudge</button>
+            <button id="badgeBtn" class="add-btn">Give Badge</button>
+          </div>
+          <div id="badges" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"></div>
+        </div>
+      </aside>
+    </main>
+
+    <div id="celebrate" class="celebrate">🎉 Nice streak! Keep going!</div>
+    <canvas id="confettiCanvas" class="confetti"></canvas>
+
+    <!-- Add / Confirm modals (simple) -->
+    <div id="modalRoot"></div>
+  </div>
+
+  <script>
+    // ---------- Utilities ----------
+    const LS_KEY = 'daily-tracker-v1';
+    const DEFAULT_USER = {username:'Hanuman'};
+
+    function todayISO(offsetDays=0){ const d=new Date(); d.setDate(d.getDate()+offsetDays); return d.toISOString().slice(0,10); }
+    function friendlyDate(iso){ const d=new Date(iso); return d.toLocaleDateString(); }
+    function loadStore(){ try{return JSON.parse(localStorage.getItem(LS_KEY)) || {users:[], activities:[], completions:[], meta:{}} }catch(e){return {users:[], activities:[], completions:[], meta:{}}} }
+    function saveStore(s){ localStorage.setItem(LS_KEY, JSON.stringify(s)); }
+
+    // ---------- Model ----------
+    let store = loadStore();
+    if(!store.users.find(u=>u.username===DEFAULT_USER.username)) store.users.push(DEFAULT_USER);
+
+    // activity schema: {id, name, createdAt (iso), color}
+    // completion schema: {activityId, dateIso, note, timeIso}
+
+    // ---------- Auth ----------
+    const loginRoot = document.getElementById('loginRoot');
+    const appRoot = document.getElementById('appRoot');
+    const userDisplay = document.getElementById('userDisplay');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    document.getElementById('loginBtn').addEventListener('click', ()=> doLogin());
+    document.getElementById('demoBtn').addEventListener('click', ()=>{ seedDemo(); doLogin(true); });
+    function doLogin(skipCheck=false){ const u=usernameInput.value.trim(); const p=passwordInput.value; if(!skipCheck){ if(u!=='Hanuman' || p!=='TrueGod'){ alert('Wrong username or password'); return; } }
+      loginRoot.classList.add('hidden'); appRoot.classList.remove('hidden'); userDisplay.textContent = 'Hanuman'; renderApp();
+    }
+    document.getElementById('logoutBtn').addEventListener('click', ()=>{ appRoot.classList.add('hidden'); loginRoot.classList.remove('hidden'); usernameInput.value=''; passwordInput.value=''; });
+
+    // ---------- Rendering ----------
+    const todayEl = document.getElementById('todayDate');
+    todayEl.textContent = new Date().toLocaleDateString();
+
+    document.getElementById('addActivityBtn').addEventListener('click', ()=> showAddActivity());
+    document.getElementById('toggleAllBtn').addEventListener('click', ()=> toggleAll());
+    document.getElementById('nudgeBtn').addEventListener('click', ()=> nudge());
+    document.getElementById('badgeBtn').addEventListener('click', ()=> giveBadge());
+    document.getElementById('resetWeek').addEventListener('click', ()=>{ if(confirm('Reset weekly completions?')){ store.completions = store.completions.filter(c=> c.dateIso < weekStart()); saveStore(store); renderApp(); } });
+
+    function renderApp(){ renderActivities(); renderAllActivities(); renderStats(); renderBadges(); }
+
+    // filter activities created (or had completions) in last 7 days
+    function weekStart(){ const d=new Date(); d.setDate(d.getDate()-6); d.setHours(0,0,0,0); return d.toISOString().slice(0,10); }
+
+    function activitiesThisWeek(){ const start = weekStart(); return store.activities.filter(a=> a.createdAt >= start || store.completions.some(c=> c.activityId===a.id && c.dateIso >= start)); }
+
+    function renderActivities(){ const list = document.getElementById('activitiesList'); list.innerHTML=''; const acts = activitiesThisWeek(); if(acts.length===0){ list.innerHTML='<div class="muted">No activities for this week. Add one!</div>'; return; }
+      const today = todayISO(); let completedToday=0;
+      acts.sort((a,b)=> a.name.localeCompare(b.name)).forEach(a=>{
+        const div = document.createElement('div'); div.className='activity';
+        const left = document.createElement('div'); left.className='act-left';
+        const dot = document.createElement('div'); dot.className='dot'; dot.style.background = a.color || '#60a5fa';
+        const nameWrap = document.createElement('div'); nameWrap.innerHTML = `<div class="act-name">${escapeHtml(a.name)}</div><div class="muted small">created ${friendlyDate(a.createdAt)}</div>`;
+        left.appendChild(dot); left.appendChild(nameWrap);
+        const right = document.createElement('div'); right.className='actions';
+        const done = store.completions.find(c=> c.activityId===a.id && c.dateIso===today);
+        if(done) { const badge = document.createElement('div'); badge.className='muted small'; badge.textContent = 'Done ✓'; right.appendChild(badge); completedToday++; }
+        const checkBtn = document.createElement('button'); checkBtn.innerText = done ? 'Undo' : 'Mark Done'; checkBtn.className = done ? 'uncheck' : 'check';
+        checkBtn.addEventListener('click', ()=> handleMark(a, done? 'undo':'done'));
+        const editBtn = document.createElement('button'); editBtn.className='btn-ghost'; editBtn.innerText='Edit'; editBtn.addEventListener('click', ()=> showEditActivity(a.id));
+        right.appendChild(checkBtn); right.appendChild(editBtn);
+        div.appendChild(left); div.appendChild(right);
+        list.appendChild(div);
+      });
+      document.getElementById('completedToday').textContent = completedToday;
+    }
+
+    function renderAllActivities(){ const el = document.getElementById('allActivities'); el.innerHTML=''; const others = store.activities.filter(a=> !activitiesThisWeek().some(x=>x.id===a.id)); if(others.length===0){ el.innerHTML='<div class="muted">No older activities</div>'; return; }
+      others.sort((a,b)=> b.createdAt.localeCompare(a.createdAt)).forEach(a=>{
+        const d = document.createElement('div'); d.className='activity'; d.innerHTML = `<div class="act-left"><div class="dot" style="background:${a.color}"></div><div><div class="act-name">${escapeHtml(a.name)}</div><div class="muted small">created ${friendlyDate(a.createdAt)}</div></div></div><div class="actions"><button class='btn-ghost' onclick='window._editActivity("${a.id}")'>Edit</button></div>`;
+        el.appendChild(d);
+      });
+    }
+
+    // make edit handler accessible for inline onclick
+    window._editActivity = id => showEditActivity(id);
+
+    function toggleAll(){ const el = document.getElementById('allActivities'); const btn = document.getElementById('toggleAllBtn'); if(el.classList.contains('open')){ el.classList.remove('open'); btn.textContent='Show All Activities'; } else{ el.classList.add('open'); btn.textContent='Hide All Activities'; } }
+
+    // ---------- Add / Edit ----------
+    function showAddActivity(){ openModal(`<h3>Add activity</h3>
+      <div style='margin-top:8px'><label>Name</label><input id='newActName' type='text' /></div>
+      <div style='margin-top:8px'><label>Color (optional)</label><input id='newActColor' type='text' placeholder='#60a5fa' /></div>
+      <div style='margin-top:8px'><button id='createAct' class='add-btn'>Create</button> <button id='cancelAct' class='btn-ghost'>Cancel</button></div>`);
+      document.getElementById('createAct').addEventListener('click', ()=>{ const name = document.getElementById('newActName').value.trim(); const color = document.getElementById('newActColor').value.trim() || randomColor(); if(!name){ alert('Enter name'); return; } const a = {id: 'a_'+Date.now(), name, createdAt: todayISO(), color}; store.activities.push(a); saveStore(store); closeModal(); renderApp(); });
+      document.getElementById('cancelAct').addEventListener('click', closeModal);
+    }
+
+    function showEditActivity(id){ const a = store.activities.find(x=>x.id===id); if(!a) return; openModal(`<h3>Edit activity</h3>
+      <div style='margin-top:8px'><label>Name</label><input id='editActName' type='text' value='${escapeHtmlAttr(a.name)}' /></div>
+      <div style='margin-top:8px'><label>Color</label><input id='editActColor' type='text' value='${escapeHtmlAttr(a.color||'')}' /></div>
+      <div style='margin-top:8px'><button id='saveAct' class='add-btn'>Save</button> <button id='delAct' class='btn-ghost'>Delete</button></div>`);
+      document.getElementById('saveAct').addEventListener('click', ()=>{ const name=document.getElementById('editActName').value.trim(); const color=document.getElementById('editActColor').value.trim()||a.color; if(!name){ alert('Enter name');return;} a.name=name; a.color=color; saveStore(store); closeModal(); renderApp(); });
+      document.getElementById('delAct').addEventListener('click', ()=>{ if(confirm('Delete activity? completions will be removed')){ store.activities = store.activities.filter(x=>x.id!==a.id); store.completions = store.completions.filter(c=>c.activityId!==a.id); saveStore(store); closeModal(); renderApp(); } });
+    }
+
+    // ---------- Mark Done / Validation ----------
+    function handleMark(activity, mode){ const date = todayISO(); if(mode==='done'){
+      // ask for a short confirmation note to validate
+      openModal(`<h3>Confirm completion</h3>
+        <div style='margin-top:8px'><label>Write a short note (e.g. duration or proof). This validates the completion:</label><input id='note' type='text' placeholder='e.g. 20 mins or finished 3 sets' /></div>
+        <div style='margin-top:8px'><button id='confirmComplete' class='add-btn'>Confirm</button> <button id='cancelComplete' class='btn-ghost'>Cancel</button></div>`);
+      document.getElementById('confirmComplete').addEventListener('click', ()=>{
+        const note = document.getElementById('note').value.trim(); if(note.length<2){ alert('Please add a short note to validate'); return; }
+        store.completions.push({activityId:activity.id, dateIso:date, note, timeIso: new Date().toISOString()});
+        saveStore(store); closeModal(); renderApp(); afterComplete();
+      });
+      document.getElementById('cancelComplete').addEventListener('click', closeModal);
+    } else {
+      // undo
+      store.completions = store.completions.filter(c=> !(c.activityId===activity.id && c.dateIso===date)); saveStore(store); renderApp(); }
+    }
+
+    function afterComplete(){ // update streak and possibly celebrate
+      const streak = computeStreak(); const best = getBestStreak(); if(streak>best){ store.meta.best = streak; saveStore(store); showCelebrate(); }
+    }
+
+    // ---------- Stats & Streak ----------
+    function renderStats(){ const grid = document.getElementById('weekGrid'); grid.innerHTML=''; const counts = []; let total=0; for(let i=6;i>=0;i--){ const d = todayISO(-i); const c = store.completions.filter(x=> x.dateIso===d).length; counts.push({date:d,count:c}); total+=c; }
+      const max = Math.max(...counts.map(c=>c.count),1);
+      counts.forEach(c=>{ const b = document.createElement('div'); b.className='bar'; const inner = document.createElement('b'); inner.style.height = (c.count/max*100 || 4) + '%'; inner.title = `${friendlyDate(c.date)} — ${c.count} completed`; b.appendChild(inner); grid.appendChild(b); });
+      document.getElementById('totalWeek').textContent = total;
+      // progress towards weekly goal (goal = number of activities * 7)
+      const goal = Math.max(1, store.activities.length*7);
+      document.getElementById('goalNum').textContent = goal;
+      const progressPercent = Math.round(total/goal*100);
+      document.getElementById('weekProgress').style.width = progressPercent + '%';
+      // streak
+      const streak = computeStreak(); document.getElementById('streakCount').textContent = streak; document.getElementById('bestStreak').textContent = store.meta.best || 0;
+      // consistency = percent of days with at least one completion in last 7
+      const daysWith = counts.filter(c=> c.count>0).length; document.getElementById('consistency').textContent = Math.round(daysWith/7*100) + '%';
+    }
+
+    function computeStreak(){ // consecutive days with at least one completion counting backwards from today
+      let s=0; for(let i=0;i<365;i++){ const d = todayISO(-i); const c = store.completions.some(x=> x.dateIso===d); if(c) s++; else break; } return s; }
+    function getBestStreak(){ return store.meta.best || 0; }
+
+    function showCelebrate(){ const el = document.getElementById('celebrate'); el.style.display='block'; setTimeout(()=> el.style.display='none', 3200); confettiBurst(); }
+
+    // simple confetti
+    function confettiBurst(){ const canvas = document.getElementById('confettiCanvas'); const ctx = canvas.getContext('2d'); canvas.width = innerWidth; canvas.height = innerHeight; const pieces = []; for(let i=0;i<80;i++){ pieces.push({x:Math.random()*canvas.width,y:-Math.random()*canvas.height,vy:1+Math.random()*4,vx:(Math.random()-0.5)*6,rot:Math.random()*360, size:4+Math.random()*8, color:['#f87171','#fb923c','#fbbf24','#34d399','#60a5fa'][Math.floor(Math.random()*5)]}); }
+      let t=0; function draw(){ ctx.clearRect(0,0,canvas.width,canvas.height); for(const p of pieces){ p.x += p.vx; p.y += p.vy; p.rot += 4; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180); ctx.fillStyle=p.color; ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size); ctx.restore(); }
+        t++; if(t<120) requestAnimationFrame(draw); else ctx.clearRect(0,0,canvas.width,canvas.height);
+      } draw(); }
+
+    // ---------- Interactive ----------
+    function nudge(){ alert('Hey! take 5 minutes and complete one activity — you got this 💪'); }
+    function giveBadge(){ const b = {id:'badge_'+Date.now(), label:'Motivated '+new Date().toLocaleDateString()}; store.meta.badges = store.meta.badges || []; store.meta.badges.push(b); saveStore(store); renderBadges(); }
+    function renderBadges(){ const el = document.getElementById('badges'); el.innerHTML=''; (store.meta.badges||[]).forEach(b=>{ const d=document.createElement('div'); d.style.padding='6px 8px'; d.style.borderRadius='8px'; d.style.background='linear-gradient(90deg,#f0abfc, #9be7ff)'; d.style.color='#001'; d.style.fontWeight=700; d.textContent = b.label; el.appendChild(d); }); }
+
+    // ---------- Modal helpers ----------
+    function openModal(html){ const root = document.getElementById('modalRoot'); root.innerHTML = `<div style="position:fixed;left:0;top:0;width:100%;height:100%;display:grid;place-items:center;background:rgba(2,6,23,0.6);z-index:40"><div style='width:420px; background:${'#08202a'}; padding:16px;border-radius:10px; box-shadow:0 12px 30px rgba(2,6,23,0.8)'>${html}</div></div>` }
+    function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+
+    // ---------- Helpers ----------
+    function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    function escapeHtmlAttr(s){ return String(s).replace(/"/g,'&quot;'); }
+    function randomColor(){ return ['#60a5fa','#34d399','#fbbf24','#f472b6','#fb7185'][Math.floor(Math.random()*5)]; }
+
+    // ---------- Demo data seed ----------
+    function seedDemo(){ if(store.activities.length>0) return; const names=['Morning Walk','Read 20 pages','Meditation','Push-ups','Code practice','Drink 2L water']; names.forEach((n,i)=> store.activities.push({id:'a_demo_'+i, name:n, createdAt: todayISO(-Math.floor(Math.random()*9)), color: randomColor()})); // some completions
+      for(let i=0;i<9;i++){ const date = todayISO(-i%7); if(Math.random()>0.6) store.completions.push({activityId: store.activities[Math.floor(Math.random()*store.activities.length)].id, dateIso: date, note:'demo', timeIso: new Date().toISOString()}); }
+      store.meta.best = Math.max(store.meta.best||0,2);
+      saveStore(store);
+    }
+
+    // ---------- Small security: ensure default data saved ----------
+    saveStore(store);
+    renderApp();
+
+    // expose closeModal for debug
+    window.closeModal = closeModal;
+
+  </script>
+</body>
+</html>
